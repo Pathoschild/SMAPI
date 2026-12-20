@@ -13,7 +13,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using HarmonyLib;
+using MonoMod.RuntimeDetour.Platforms;
 
 // ReSharper disable once CheckNamespace -- Temporary hotfix submitted by the MonoMod author.
 namespace MonoMod.Utils;
@@ -52,6 +54,14 @@ internal static class MiniMonoModHotfix
     {
         var harmony = new Harmony("MiniMonoModHotfix");
 
+        if (RuntimeInformation.ProcessArchitecture == Architecture.X64)
+        {
+            harmony.Patch(
+                original: AccessTools.DeclaredMethod(typeof(DetourRuntimeNETPlatform), "GetFunctionPointer"),
+                transpiler: new HarmonyMethod(typeof(MiniMonoModHotfix), nameof(GuardStubScan))
+            );
+        }
+
         harmony.Patch(
             original: typeof(Harmony).Assembly
                 .GetType("HarmonyLib.MethodBodyReader", throwOnError: true)!
@@ -66,6 +76,39 @@ internal static class MiniMonoModHotfix
             transpiler: new HarmonyMethod(typeof(MiniMonoModHotfix), nameof(ResolveTokenFix))
         );
 
+    }
+
+    /// <summary>Keep MonoMod.Common 22.3.5.1's x64 stub scan within the resolved method's page (see #1048).</summary>
+    private static IEnumerable<CodeInstruction> GuardStubScan(IEnumerable<CodeInstruction> instructions)
+    {
+        var matcher = new CodeMatcher(instructions);
+        foreach (var (prefix, length) in new[] { (0xB848, 12), (0xFFF0, 19) })
+        {
+            // The two patterns start by comparing or masking a ushort at the candidate address.
+            // Local 1 holds the current method pointer, which changes when MonoMod follows a jump.
+            matcher.MatchStartForward(
+                new CodeMatch(OpCodes.Ldloc_S),
+                new CodeMatch(OpCodes.Conv_U),
+                new CodeMatch(OpCodes.Ldind_U2),
+                new CodeMatch(OpCodes.Ldc_I4, prefix)
+            )
+            .ThrowIfInvalid("Couldn't find the MonoMod x64 stub scan.")
+            .Advance(2)
+            .InsertAndAdvance(new CodeInstruction(OpCodes.Ldloc_1), new CodeInstruction(OpCodes.Ldc_I4, length))
+            .SetInstruction(CodeInstruction.Call(typeof(MiniMonoModHotfix), nameof(ReadStubPrefix)));
+        }
+
+        return matcher.InstructionEnumeration();
+    }
+
+    /// <summary>Return a nonmatching prefix if any byte of the pattern would be on a potentially unreadable page.</summary>
+    private static int ReadStubPrefix(nint candidate, nint start, int length)
+    {
+        nint pageMask = -Environment.SystemPageSize;
+        if ((start & pageMask) != ((candidate + length - 1) & pageMask))
+            return 0;
+
+        return (ushort)Marshal.ReadInt16(candidate);
     }
 
     private static IEnumerable<CodeInstruction> ResolveTokenFix(IEnumerable<CodeInstruction> instructions)
