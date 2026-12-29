@@ -288,6 +288,9 @@ internal class SCore : IDisposable
             if (this.Settings.FixHarmony)
                 MiniMonoModHotfix.Apply();
 
+            // patch for LoadStage.ClientSynced, so it can be used before 1.6.16 comes out
+            NewLoadStagePatch.Apply(OnLoadStageChanged);
+
             // set window titles
             this.UpdateWindowTitles();
         }

@@ -40,5 +40,8 @@ public enum LoadStage
     Ready = 9,
 
     /// <summary>The game is exiting the loaded save and returning to the title screen. This happens before it returns to title; see <see cref="None"/> after it returns.</summary>
-    ReturningToTitle = 12
+    ReturningToTitle = 12,
+
+    /// <summary>A client has received the game state and is about to run code to finish initializing it.</summary>
+    ClientSynced = 13,
 }
