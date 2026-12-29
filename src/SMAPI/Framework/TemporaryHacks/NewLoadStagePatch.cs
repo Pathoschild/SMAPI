@@ -2,6 +2,7 @@
 // 
 // This will be removed for Stardew Valley 1.6.16, which will have a hook for this already.
 
+#if !STARDEW_1_6_16
 using System;
 using System.Reflection;
 using HarmonyLib;
@@ -28,3 +29,4 @@ internal static class NewLoadStagePatch
         TriggerLoadStage?.Invoke(LoadStage.ClientSynced);
     }
 }
+#endif
