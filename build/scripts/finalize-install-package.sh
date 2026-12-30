@@ -25,7 +25,7 @@ buildFolders=("linux" "macOS" "windows")
 ## Finalize release package
 ##########
 # move files to Linux filesystem
-folderName = "SMAPI $version installer"
+folderName="SMAPI $version installer"
 echo "Preparing $folderName.zip..."
 echo "-------------------------------------------------"
 echo "copying '$windowsBinPath/$folderName' to Linux filesystem..."
