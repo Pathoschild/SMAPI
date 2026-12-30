@@ -288,6 +288,11 @@ internal class SCore : IDisposable
             if (this.Settings.FixHarmony)
                 MiniMonoModHotfix.Apply();
 
+#if !STARDEW_1_6_16
+            // patch for LoadStage.ClientSynced, so it can be used before 1.6.16 comes out
+            NewLoadStagePatch.Apply(OnLoadStageChanged);
+#endif
+
             // set window titles
             this.UpdateWindowTitles();
         }

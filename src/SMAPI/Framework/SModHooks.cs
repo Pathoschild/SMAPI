@@ -122,4 +122,12 @@ internal class SModHooks : DelegatingModHooks
             return false;
         }
     }
+
+#if STARDEW_1_6_16
+    /// <inheritdoc />
+    public override OnClient_SettingUpGame()
+    {
+        this.OnStageChanged(LoadStage.ClientSynced);
+    }
+#endif
 }
