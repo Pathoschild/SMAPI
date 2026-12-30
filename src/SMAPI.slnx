@@ -3,11 +3,11 @@
     <File Path="../.editorconfig" />
     <File Path="../.gitattributes" />
     <File Path="../.gitignore" />
+    <File Path="../CONTRIBUTING.md" />
     <File Path="../LICENSE.txt" />
     <File Path="Directory.Packages.props" />
   </Folder>
   <Folder Name="/.root/.github/">
-    <File Path="../.github/CONTRIBUTING.md" />
     <File Path="../.github/SUPPORT.md" />
     <File Path="../.github/workflows/build-smapi.yml" />
   </Folder>
