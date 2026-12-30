@@ -41,6 +41,7 @@ internal class Program
             Program.AssertGameVersion();
             Program.AssertSmapiVersions();
             Program.AssertDepsJson();
+            Program.PreloadInternalAssemblies();
             Program.Start(args);
         }
         catch (BadImageFormatException ex) when (ex.FileName == EarlyConstants.GameAssemblyName)
@@ -184,6 +185,30 @@ internal class Program
             Thread.Sleep(2500);
             Environment.Exit(0);
         }
+    }
+
+    /// <summary>Load SMAPI's internal assemblies before any mods are loaded.</summary>
+    /// <remarks>Mods are loaded before some assemblies are referenced by SMAPI, so they could preload their own copy of a SMAPI dependency (including any hidden code in it).</remarks>
+    private static void PreloadInternalAssemblies()
+    {
+        Type[] types =
+        [
+            // keep in sync with the malware scanner's TrustedNames list
+
+            typeof(HarmonyLib.Harmony),
+            typeof(IManifest), // SMAPI.Toolkit.CoreInterfaces
+            typeof(Manifest), // SMAPI.Toolkit
+            typeof(Mono.Cecil.ModuleDefinition),
+            typeof(Mono.Cecil.Mdb.MdbReader),
+            typeof(Mono.Cecil.Pdb.PdbReaderProvider),
+            typeof(MonoMod.Utils.DynamicMethodDefinition),
+            typeof(Nanoray.Pintail.IProxyManager<>),
+            typeof(Newtonsoft.Json.JsonConvert),
+            typeof(Pathoschild.Http.Client.IClient),
+            typeof(System.Net.Http.Formatting.MediaTypeFormatter),
+            typeof(TMXTile.TMXFormat)
+        ];
+        GC.KeepAlive(types); // prevents optimizing away the unused type references (has no effect on garbage collection after this line)
     }
 
     /// <summary>Initialize SMAPI and launch the game.</summary>

@@ -8,6 +8,7 @@
   * Improved translations. Thanks to To2morrow (updated Korean)!
   * Migrated to the revamped malware blacklist.
   * Fixed rare edge case where a mod blacklist update could fail.
+  * Fixed mods able to preload some SMAPI dependencies before SMAPI does, which could allow loading hidden code.
 
 * For mod authors:
   * Added OS metrics to the [metrics API](technical/web.md#modsmetrics).
